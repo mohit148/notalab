@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/icon.svg" />
+    <title>notalab.</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- If the app cannot start, show why instead of a blank page. -->
+    <script>
+      (function () {
+        var problems = []
+        function show() {
+          var root = document.getElementById('root')
+          if (root.childElementCount && !root.querySelector('[data-boot]')) return
+          var box = document.createElement('pre')
+          box.setAttribute('data-boot', '')
+          box.style.cssText = 'white-space:pre-wrap;padding:24px;margin:0;font:14px/1.5 monospace;color:#b91c1c;background:#fff'
+          box.textContent = 'notalab. could not start.\n\n' + (problems.join('\n\n') || 'No error was reported. Open the browser console (F12).')
+          root.replaceChildren(box)
+        }
+        addEventListener('error', function (e) {
+          var t = e.target
+          problems.push(t && t.src ? 'Failed to load ' + t.src : String((e.error && e.error.stack) || e.message))
+          show()
+        }, true)
+        addEventListener('unhandledrejection', function (e) { problems.push(String((e.reason && e.reason.stack) || e.reason)) })
+        addEventListener('load', function () { setTimeout(function () { if (!document.getElementById('root').childElementCount) show() }, 8000) })
+      })()
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

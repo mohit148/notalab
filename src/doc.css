@@ -1,0 +1,40 @@
+/* Typography shared by the editor, the preview and the printed pages. */
+.prose { --rule: #dbe3ee; font-family: 'Source Serif 4 Variable', Georgia, serif; font-size: 12pt; line-height: 1.6; overflow-wrap: break-word; }
+.prose h1, .prose h2, .prose h3, .prose h4 { line-height: 1.25; margin: 1.1em 0 .45em; break-after: avoid; }
+.prose h1 { font-size: 1.9em } .prose h2 { font-size: 1.45em } .prose h3 { font-size: 1.18em }
+.prose p { margin: 0 0 .7em }
+.prose p:empty::before { content: '\200b' }
+.prose p, .prose h1, .prose h2, .prose h3, .prose h4 { white-space: pre-wrap }
+.prose ul, .prose ol { margin: 0 0 .7em; padding-left: 1.6em }
+.prose li > p { margin: 0 0 .2em }
+.prose li[data-checked], .prose li.task-item { list-style: none }
+.prose li[data-checked='false']::before { content: '☐'; float: left; margin-left: -1.4em }
+.prose li[data-checked='true']::before { content: '☑'; float: left; margin-left: -1.4em }
+.prose .task { float: left; margin-left: -1.4em }
+.prose blockquote { margin: 0 0 .7em; padding-left: 1em; border-left: 3px solid #9aa5b1 }
+.prose hr { border: 0; border-top: 1px solid #9aa5b1; margin: 1.3em 0 }
+.prose a { color: #2563eb }
+.prose code { font-family: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace; font-size: .86em; font-variant-ligatures: none }
+.prose pre { padding: .8em 1em; border: 1px solid #e1e5ea; border-radius: 8px; white-space: pre-wrap; margin: 0 0 .9em; line-height: 1.55; background: #f8f9fb !important; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+.prose pre code { font-size: .875em }
+.prose table { border-collapse: collapse; width: 100%; margin: 0 0 .9em; table-layout: fixed }
+.prose th, .prose td { border: 1px solid #9aa5b1; padding: .3em .55em; vertical-align: top; text-align: left }
+.prose th p, .prose td p { margin: 0 }
+.prose tr { break-inside: avoid }
+.prose figure { margin: 0 0 .9em; break-inside: avoid }
+.prose figure img { max-width: 100%; height: auto }
+.prose figure[data-align='center'] { text-align: center }
+.prose figure[data-align='right'] { text-align: right }
+.prose figcaption { font-size: .9em; font-style: italic; opacity: .8 }
+.prose .math-block { margin: 0 0 .8em; overflow-x: auto; overflow-y: hidden; break-inside: avoid }
+.prose .math-block .katex-display { margin: .2em 0 }
+.prose .attachment { border: 1px solid #c5cbd6; border-radius: 6px; padding: .5em .8em }
+.prose th { background: #f1f4f8; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+:root[data-theme='dark'] .prose th { background: #2a2f36 }
+:root[data-theme='dark'] .prose { --rule: #31373f }
+/* paper styles */
+[data-paper='lined'] { background-image: repeating-linear-gradient(to bottom, transparent 0 calc(1.6em - 1px), var(--rule) calc(1.6em - 1px) 1.6em) }
+[data-paper='grid'] { background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px); background-size: 5mm 5mm }
+[data-paper='dots'] { background-image: radial-gradient(circle, #aeb8c6 1px, transparent 1.4px); background-size: 5mm 5mm }
+[data-paper] { --rule: #dbe3ee }
+:root[data-theme='dark'] [data-paper] { --rule: #31373f }
