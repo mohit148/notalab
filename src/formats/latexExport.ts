@@ -1,5 +1,5 @@
 import type { PMMark, PMNode } from '../doc/types'
-import { cleanFill, fills, pageColors, type PageColor } from '../doc/colors'
+import { cleanFill, cleanHex, fills, pageColors, type PageColor } from '../doc/colors'
 
 const SPECIAL: Record<string, string> = {
   '\\': '\\textbackslash{}', '{': '\\{', '}': '\\}', $: '\\$', '&': '\\&', '#': '\\#', _: '\\_',
@@ -10,16 +10,27 @@ const escapeUrl = (s: string) => s.replace(/[\\{}]/g, (c) => encodeURIComponent(
 
 const WRAP: Record<string, string> = { bold: 'textbf', italic: 'emph', underline: 'uline', strike: 'sout', code: 'texttt' }
 
+const COLOR: Record<string, string> = { textColor: 'textcolor', highlight: 'colorbox' }
+function colored(tex: string, marks: PMMark[]) {
+  // text colour first, so the highlight box wraps around it
+  for (const type of ['textColor', 'highlight']) {
+    const hex = cleanHex(marks.find((m) => m.type === type)?.attrs?.color)
+    if (hex) tex = `\\${COLOR[type]}[HTML]{${hex.slice(1).toUpperCase()}}{${tex}}`
+  }
+  return tex
+}
+
 function textRun(text: string, marks: PMMark[] = []): string {
   let out = escapeTex(text)
   for (const m of marks) if (WRAP[m.type]) out = `\\${WRAP[m.type]}{${out}}`
+  out = colored(out, marks)
   const link = marks.find((m) => m.type === 'link')
   return link ? `\\href{${escapeUrl(link.attrs?.href ?? '')}}{${out}}` : out
 }
 
 const inline = (nodes: PMNode[] = []) =>
   nodes.map((n) =>
-    n.type === 'inlineMath' ? `$${n.attrs!.latex}$` : n.type === 'hardBreak' ? '\\newline{}' : textRun(n.text ?? '', n.marks),
+    n.type === 'inlineMath' ? colored(`$${n.attrs!.latex}$`, n.marks ?? []) : n.type === 'hardBreak' ? '\\newline{}' : textRun(n.text ?? '', n.marks),
   ).join('')
 
 const ALIGN: Record<string, string> = { center: 'center', right: 'flushright' }
@@ -92,7 +103,7 @@ function block(n: PMNode): string {
 
 export function toLatex(doc: PMNode, title: string, page: { size: string; margin: number; color?: PageColor }): string {
   const paper = page.color ? pageColors[page.color] : null
-  const colored = paper || /"fill":"/.test(JSON.stringify(doc))
+  const colored = paper || /"fill":"|"type":"(textColor|highlight)"/.test(JSON.stringify(doc))
   return `% Exported from notalab. Compile with pdfLaTeX, XeLaTeX or LuaLaTeX.
 \\documentclass[11pt]{article}
 \\usepackage{iftex}

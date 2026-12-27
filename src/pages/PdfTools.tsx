@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { PageOrder, letter, type PageItem } from './PageOrder'
 import { ArrowDown, ArrowUp, CircleCheck, CloudUpload, Combine, Download, FileText, FolderOpen, GripVertical, LoaderCircle, X } from 'lucide-react'
 import { formatBytes } from '../data/assets'
 import { download, fileName } from '../formats/files'
@@ -17,10 +18,19 @@ export function PdfTools() {
   const [result, setResult] = useState<{ bytes: Uint8Array; url: string; pages: number } | null>(null)
   const [over, setOver] = useState(false)
   const [drag, setDrag] = useState<string | null>(null)
+  const [pages, setPages] = useState<PageItem[]>([])
   const input = useRef<HTMLInputElement>(null)
+  const allPages = (list: Item[]) => list.flatMap((f) => Array.from({ length: f.pages }, (_, page) => ({ file: f.id, page })))
 
   useEffect(() => () => { if (result) URL.revokeObjectURL(result.url) }, [result])
-  const change = (next: Item[]) => { setFiles(next); setResult(null) }
+  // pages follow their files; an order chosen inside a file is kept when files move
+  const change = (next: Item[]) => {
+    const at = new Map(next.map((f, i) => [f.id, i]))
+    setPages((p) => p.filter((x) => at.has(x.file)).sort((a, b) => at.get(a.file)! - at.get(b.file)!))
+    setFiles(next)
+    setResult(null)
+  }
+  const reorder = (next: PageItem[]) => { setPages(next); setResult(null) }
   const set = (patch: Partial<MergeSettings>) => { setSettings({ ...settings, ...patch }); setResult(null) }
 
   const add = async (list: File[]) => {
@@ -38,7 +48,7 @@ export function PdfTools() {
     }
     setReading(null)
     setErrors(problems)
-    if (added.length) { setFiles((f) => [...f, ...added]); setResult(null) }
+    if (added.length) { setFiles((f) => [...f, ...added]); setPages((p) => [...p, ...allPages(added)]); setResult(null) }
   }
 
   const move = (from: number, to: number) => {
@@ -54,7 +64,8 @@ export function PdfTools() {
     try {
       const { mergePdfs, countPages } = await import('../pdf/merge')
       const inputs = await Promise.all(files.map(async (f) => ({ name: f.file.name, bytes: await f.file.arrayBuffer() })))
-      const bytes = await mergePdfs(inputs, settings, setMerging)
+      const order = pages.map((p) => ({ file: files.findIndex((f) => f.id === p.file), page: p.page }))
+      const bytes = await mergePdfs(inputs, settings, setMerging, order)
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }))
       setResult({ bytes, url, pages: await countPages(bytes, 'result') })
     } catch (e) {
@@ -101,6 +112,7 @@ export function PdfTools() {
                 onDragEnd={() => setDrag(null)}>
                 <GripVertical size={17} className="grip" aria-hidden />
                 <span className="pdf-icon">PDF</span>
+                <span className="tag">{letter(i)}</span>
                 <span className="file-info"><strong>{f.file.name}</strong><small>{f.pages} page{f.pages > 1 ? 's' : ''} · {formatBytes(f.file.size)}</small></span>
                 <button className="icon-btn" title="Move up" aria-label={`Move ${f.file.name} up`} disabled={!i} onClick={() => move(i, i - 1)}><ArrowUp size={15} /></button>
                 <button className="icon-btn" title="Move down" aria-label={`Move ${f.file.name} down`} disabled={i === files.length - 1} onClick={() => move(i, i + 1)}><ArrowDown size={15} /></button>
@@ -129,12 +141,13 @@ export function PdfTools() {
             </>
           )}
           <label className="check"><input type="checkbox" checked={settings.numbers} onChange={(e) => set({ numbers: e.target.checked })} />Add page numbers</label>
-          <button className="primary large" disabled={!files.length || merging !== null || !!reading} onClick={() => void merge()}>
+          <button className="primary large" disabled={!pages.length || merging !== null || !!reading} onClick={() => void merge()}>
             {merging === null ? <><Combine size={18} />Merge PDFs</> : <><LoaderCircle className="spin" size={18} />Merging {Math.min(merging + 1, files.length)} of {files.length}…</>}
           </button>
           {merging !== null && <progress value={merging} max={files.length} />}
         </section>
       </div>
+      {files.length > 0 && <PageOrder files={files} pages={pages} onChange={reorder} onReset={() => reorder(allPages(files))} />}
       {result && (
         <section className="panel result" aria-live="polite">
           <header>

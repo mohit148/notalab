@@ -11,6 +11,7 @@ import katex from './katex'
 import { ImageNode } from './image'
 import { Attachment } from './attachment'
 import { CodeColors } from './codeColors'
+import { Highlight, TextColor } from './marks'
 import { requestEquation } from './bridge'
 import { languages } from './highlight'
 import { toast } from '../ui/notify'
@@ -293,6 +294,9 @@ export const extensions = [
     link: { openOnClick: false, protocols: ['http', 'https', 'mailto'] },
   }),
   TaskItem,
+  // highlight first, so a text colour chosen inside it wins
+  Highlight,
+  TextColor,
   Code.configure({ exitOnTripleEnter: false, enableTabIndentation: true, tabSize: 4 }),
   CodeColors,
   TextAlign.configure({ types: ['heading', 'paragraph'], defaultAlignment: null as unknown as string }),

@@ -86,7 +86,7 @@ export function validateContent(content: PMNode): PMNode {
 }
 
 export interface Imported { id: string; warnings: string[] }
-export const ACCEPT = '.onote,.md,.markdown,.txt,.tex,.pdf,.zip'
+export const ACCEPT = '.nnote,.onote,.md,.markdown,.txt,.tex,.pdf,.zip'
 const IMAGE_TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', pdf: 'application/pdf' }
 
 /** Turn relative paths inside an imported project into stored assets. */
@@ -124,7 +124,8 @@ export async function importFile(file: File, folderId: string | null = null): Pr
     return { id, warnings: ['The PDF is attached as a reference. Its text is not converted into an editable document.'] }
   }
 
-  if (ext === 'onote') {
+  // .onote is what earlier versions exported
+  if (ext === 'nnote' || ext === 'onote') {
     const pack = unpackOnote(new Uint8Array(await file.arrayBuffer()))
     const rename = new Map<string, string>()
     for (const a of pack.assets) {

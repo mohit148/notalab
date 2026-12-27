@@ -1,5 +1,5 @@
 /**
- * The .onote package (a ZIP). See docs/onote-format.md.
+ * The notalab. package (a ZIP, saved as .nnote). See docs/onote-format.md.
  *   manifest.json  document.json  content.md  equations.tex  assets/*
  */
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
@@ -94,8 +94,8 @@ export interface Unpacked {
 export function unpackOnote(bytes: Uint8Array): Unpacked {
   const files = safeUnzip(bytes)
   const read = (name: string) => {
-    if (!files[name]) throw new Error(`Not a valid .onote file: ${name} is missing.`)
-    try { return JSON.parse(strFromU8(files[name])) } catch { throw new Error(`Damaged .onote file: ${name} cannot be read.`) }
+    if (!files[name]) throw new Error(`Not a valid notalab. file: ${name} is missing.`)
+    try { return JSON.parse(strFromU8(files[name])) } catch { throw new Error(`Damaged notalab. file: ${name} cannot be read.`) }
   }
   const manifest = read('manifest.json')
   if (manifest.format !== 'OpenNote') throw new Error('Not a notalab. file.')
@@ -103,11 +103,11 @@ export function unpackOnote(bytes: Uint8Array): Unpacked {
     throw new Error(`This file uses format version ${manifest.formatVersion}. Update notalab. to open it.`)
   const body = read('document.json')
   if (body.schemaVersion > SCHEMA_VERSION) throw new Error('This document was made by a newer notalab. Update to open it.')
-  if (body.content?.type !== 'doc') throw new Error('Damaged .onote file: no document content.')
+  if (body.content?.type !== 'doc') throw new Error('Damaged notalab. file: no document content.')
 
   const assets = (Array.isArray(manifest.assets) ? manifest.assets : []).map((a: any) => {
     if (typeof a.id !== 'string' || !/^[\w-]{1,100}$/.test(a.id) || !Object.hasOwn(EXTENSIONS, a.type) || !files[a.path])
-      throw new Error('Damaged .onote file: an attachment is missing or invalid.')
+      throw new Error('Damaged notalab. file: an attachment is missing or invalid.')
     return { id: a.id, blob: new Blob([files[a.path] as BlobPart], { type: a.type }), name: typeof a.name === 'string' ? a.name : undefined }
   })
   const page = body.page as PageSettings | undefined

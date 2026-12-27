@@ -31,7 +31,7 @@ export function ImportDialog({ onClose, accept = ACCEPT }: { onClose: () => void
             {busy ? <LoaderCircle className="spin" size={30} /> : <FileUp size={30} />}
             <strong>{busy ? 'Importing…' : 'Drop files here'}</strong>
             <button onClick={() => input.current!.click()} disabled={busy}>Browse files</button>
-            <small>.onote · .md · .tex · .pdf · .zip (Markdown or LaTeX project)</small>
+            <small>.nnote · .md · .tex · .pdf · .zip (Markdown or LaTeX project)</small>
             <input ref={input} type="file" multiple hidden accept={accept}
               onChange={(e) => { void run([...(e.target.files ?? [])], close); e.target.value = '' }} />
           </div>

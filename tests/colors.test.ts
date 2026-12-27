@@ -46,3 +46,18 @@ describe('column widths', () => {
     expect(capWidths([300, 300, 300], [300, 300, 300], 600)).toEqual([200, 200, 200])
   })
 })
+
+describe('text colours', () => {
+  const src = 'A :color[red]{c="#d92d20"} and :mark[lit **bold** $x$]{c="#fff1b3"} word, at 10:30.'
+  const marks = (n: PMNode) => JSON.stringify(n.content![0].content!.flatMap((t) => (t.marks ?? []).filter((m) => m.type === 'textColor' || m.type === 'highlight').map((m) => [m.type, m.attrs!.color, t.text ?? t.attrs!.latex])))
+
+  it('round-trips through Markdown and LaTeX', () => {
+    const doc = parseMarkdown(src)
+    expect(marks(doc)).toContain('textColor')
+    expect(marks(parseMarkdown(toMarkdown(doc)))).toBe(marks(doc))
+    const back = fromLatexSource(toLatexSource(doc), keptBlocks(doc))
+    expect(back.warnings).toEqual([])
+    expect(marks(back.doc)).toBe(marks(doc))
+    expect(toLatex(doc, 't', { size: 'A4', margin: 20 })).toContain('\\usepackage[table]{xcolor}')
+  })
+})

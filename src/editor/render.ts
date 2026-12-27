@@ -3,7 +3,7 @@ import katex from './katex'
 import type { PMNode } from '../doc/types'
 import { resolveSrc } from '../data/assets'
 import { highlight } from './highlight'
-import { cleanFill } from '../doc/colors'
+import { cleanFill, cleanHex, inkOn } from '../doc/colors'
 
 const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
@@ -23,6 +23,15 @@ const tint = (n: PMNode) => {
   return f ? ` data-fill="${f}"` : ''
 }
 
+/** Highlight goes outside text colour. */
+function colored(html: string, marks: PMNode['marks'] = []) {
+  const of = (type: string) => cleanHex(marks.find((m) => m.type === type)?.attrs?.color)
+  const ink = of('textColor')
+  const back = of('highlight')
+  if (ink) html = `<span style="color:${ink}">${html}</span>`
+  return back ? `<mark style="background-color:${back};color:${inkOn(back)}">${html}</mark>` : html
+}
+
 export async function toHtml(n: PMNode): Promise<string> {
   const a = n.attrs ?? {}
   const inner = async () => (await Promise.all((n.content ?? []).map(toHtml))).join('')
@@ -37,7 +46,7 @@ export async function toHtml(n: PMNode): Promise<string> {
           if (tag) h = `<${tag}>${h}</${tag}>`
         }
       }
-      return h
+      return colored(h, n.marks)
     }
     case 'paragraph': return `<p${align(n)}>${await inner()}</p>`
     case 'heading': {
@@ -54,7 +63,7 @@ export async function toHtml(n: PMNode): Promise<string> {
       const box = a.checked === null || a.checked === undefined ? '' : `<span class="task">${a.checked ? '☑' : '☐'}</span>`
       return `<li${box ? ' class="task-item"' : ''}>${box}${await inner()}</li>`
     }
-    case 'inlineMath': return math(a.latex, false)
+    case 'inlineMath': return colored(math(a.latex, false), n.marks)
     case 'blockMath': return `<div class="math-block">${math(a.latex, true)}</div>`
     case 'codeBlock': {
       const code = (n.content ?? []).map((c) => c.text).join('')

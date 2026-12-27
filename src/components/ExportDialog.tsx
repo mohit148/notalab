@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { FileArchive, FileCode, FileText, FileType, LoaderCircle } from 'lucide-react'
+import { unzipSync } from 'fflate'
+import { FileArchive, FileText, FileType, LoaderCircle } from 'lucide-react'
 import { Modal } from '../ui/Modal'
 import { toast } from '../ui/notify'
 import { download, exportOnote, exportZip, fileName, type ExportDoc } from '../formats/files'
@@ -7,10 +8,9 @@ import { toHtml } from '../editor/render'
 import { pagedHtml, renderPdf } from '../editor/print'
 
 const formats = [
-  { key: 'pdf', icon: FileText, name: 'PDF', ext: '.pdf', text: 'Paginated, with selectable text. Downloads with the document’s name.' },
-  { key: 'onote', icon: FileArchive, name: 'notalab. package', ext: '.onote', text: 'The complete document. Best for backup and moving between devices.' },
-  { key: 'source', icon: FileCode, name: 'Markdown + LaTeX', ext: '.zip', text: 'content.md, main.tex and images.' },
-  { key: 'latex', icon: FileType, name: 'LaTeX project', ext: '.zip', text: 'main.tex and images for Overleaf or a local TeX install.' },
+  { key: 'pdf', icon: FileText, name: 'PDF', ext: '.pdf', text: 'Permanent: looks the same everywhere. Best for sharing and printing, but cannot be edited again here.' },
+  { key: 'latex', icon: FileType, name: 'LaTeX', ext: '.tex', text: 'For Overleaf or any TeX editor. Keeps text, maths, tables and code, but not the whole layout, such as paper style. With images, downloads as a .zip.' },
+  { key: 'nnote', icon: FileArchive, name: 'notalab. file', ext: '.nnote', text: 'Keeps everything. Import it into notalab. and carry on exactly where you left off. Best for backups.' },
 ] as const
 
 export function ExportDialog({ doc, onClose }: { doc: ExportDoc; onClose: () => void }) {
@@ -24,8 +24,14 @@ export function ExportDialog({ doc, onClose }: { doc: ExportDoc; onClose: () => 
         download(pdf.bytes as BlobPart, `${name}.pdf`, 'application/pdf')
         if (pdf.rasterized) toast('Some characters (such as emoji) are not in the PDF fonts and were added as pictures.')
       }
-      else if (key === 'onote') download((await exportOnote(doc)) as BlobPart, `${name}.onote`, 'application/zip')
-      else download((await exportZip(doc, key as 'source' | 'latex')) as BlobPart, `${name} ${key === 'latex' ? 'LaTeX' : 'source'}.zip`, 'application/zip')
+      else if (key === 'nnote') download((await exportOnote(doc)) as BlobPart, `${name}.nnote`, 'application/zip')
+      else {
+        const zip = await exportZip(doc, 'latex')
+        const files = unzipSync(zip)
+        // a single file is friendlier than a ZIP; images need the ZIP
+        if (Object.keys(files).some((f) => f.startsWith('assets/'))) download(zip as BlobPart, `${name} LaTeX.zip`, 'application/zip')
+        else download(files['main.tex'] as BlobPart, `${name}.tex`, 'application/x-tex')
+      }
       toast('Export downloaded', 'success')
       close()
     } catch (e) {

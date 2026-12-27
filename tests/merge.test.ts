@@ -23,3 +23,13 @@ describe('PDF merger', () => {
     await expect(countPages(new TextEncoder().encode('hello'), 'no.pdf')).rejects.toThrow('"no.pdf" is damaged')
   })
 })
+
+describe('page order', () => {
+  it('writes the chosen pages in the chosen order, across files', async () => {
+    const [a, b] = [await pdf([[100, 200], [110, 210]]), await pdf([[300, 400]])]
+    const order = [{ file: 0, page: 1 }, { file: 1, page: 0 }, { file: 0, page: 0 }]
+    const run = (size: 'original' | 'A4') => mergePdfs([a, b], { size, orientation: 'auto', numbers: false }, undefined, order)
+    expect(await sizes(await run('original'))).toEqual([[110, 210], [300, 400], [100, 200]])
+    expect((await sizes(await run('A4'))).length).toBe(3)
+  })
+})

@@ -62,3 +62,5 @@
 [data-fill='gray'] { --cell: var(--f-gray) } [data-fill='red'] { --cell: var(--f-red) } [data-fill='orange'] { --cell: var(--f-orange) }
 [data-fill='yellow'] { --cell: var(--f-yellow) } [data-fill='green'] { --cell: var(--f-green) } [data-fill='blue'] { --cell: var(--f-blue) }
 [data-fill='purple'] { --cell: var(--f-purple) }
+
+.prose mark { padding: 0 .1em; border-radius: 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; -webkit-print-color-adjust: exact; print-color-adjust: exact }

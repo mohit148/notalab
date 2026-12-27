@@ -3,7 +3,7 @@
  * Markdown is only an import/export and source-editing format.
  *
  * Extensions for things Markdown cannot express (remark-directive):
- *   :u[underlined]
+ *   :u[underlined]  :color[red text]{c="#d92d20"}  :mark[highlighted]{c="#fff1b3"}
  *   :::align{to=center} ... :::
  *   :::table{widths="120,0,200" fills="blue,,;,red,"} ... :::
  *   ```python tint=blue
@@ -18,7 +18,7 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import remarkDirective from 'remark-directive'
 import type { PMMark, PMNode } from './types'
-import { cleanFill } from './colors'
+import { cleanFill, cleanHex } from './colors'
 
 const processor = unified()
   .use(remarkParse)
@@ -223,7 +223,10 @@ function inline(nodes: any[], marks: PMMark[], ctx: Ctx): PMNode[] {
       case 'emphasis': return inline(n.children, addMark(marks, { type: 'italic' }), ctx)
       case 'delete': return inline(n.children, addMark(marks, { type: 'strike' }), ctx)
       case 'inlineCode': return text(n.value, addMark(marks, { type: 'code' }))
-      case 'inlineMath': return [{ type: 'inlineMath', attrs: { latex: n.value } }]
+      case 'inlineMath': {
+        const colors = marks.filter((m) => m.type === 'textColor' || m.type === 'highlight')
+        return [{ type: 'inlineMath', attrs: { latex: n.value }, ...(colors.length && { marks: colors }) }]
+      }
       case 'break': return [{ type: 'hardBreak' }]
       case 'link':
         return inline(n.children, addMark(marks, { type: 'link', attrs: { href: n.url, title: n.title ?? null } }), ctx)
@@ -238,6 +241,10 @@ function inline(nodes: any[], marks: PMMark[], ctx: Ctx): PMNode[] {
       }
       case 'textDirective':
         if (n.name === 'u') return inline(n.children, addMark(marks, { type: 'underline' }), ctx)
+        if ((n.name === 'color' || n.name === 'mark') && cleanHex(n.attributes?.c)) {
+          const type = n.name === 'color' ? 'textColor' : 'highlight'
+          return inline(n.children, addMark(marks, { type, attrs: { color: cleanHex(n.attributes.c)! } }), ctx)
+        }
         return text(slice(n, ctx), marks) // e.g. "10:am" is just text
       default: return text(slice(n, ctx), marks)
     }
@@ -350,6 +357,8 @@ function mdInline(items: PMNode[], inCell = false): any[] {
       italic: () => ({ type: 'emphasis', children }),
       strike: () => ({ type: 'delete', children }),
       underline: () => ({ type: 'textDirective', name: 'u', attributes: {}, children }),
+      textColor: () => ({ type: 'textDirective', name: 'color', attributes: { c: mark.attrs?.color }, children }),
+      highlight: () => ({ type: 'textDirective', name: 'mark', attributes: { c: mark.attrs?.color }, children }),
       link: () => ({ type: 'link', url: mark.attrs?.href ?? '', title: mark.attrs?.title ?? null, children }),
     }
     out.push(...(wrappers[mark.type] ? [wrappers[mark.type]()] : children))

@@ -2,7 +2,7 @@
  * Imports a practical subset of LaTeX. Anything not understood is kept as source
  * and reported; nothing is silently dropped.
  */
-import { cleanFill, fills, type Fill } from '../doc/colors'
+import { cleanFill, cleanHex, fills, type Fill } from '../doc/colors'
 import type { PMMark, PMNode } from '../doc/types'
 
 export interface LatexResult { doc: PMNode; title: string | null; warnings: string[] }
@@ -135,7 +135,10 @@ function blocks(s: string, warnings: Set<string>, setTitle: (t: string) => void,
   }
   const push = (n: PMNode) => { flush(); out.push(n) }
   const text = (t: string, m: PMMark[] = marks) => run.push({ type: 'text', text: t, ...(m.length ? { marks: m } : {}) })
-  const math = (latex: string) => run.push({ type: 'inlineMath', attrs: { latex: latex.trim() } })
+  const math = (latex: string) => {
+    const colors = marks.filter((m) => m.type === 'textColor' || m.type === 'highlight')
+    run.push({ type: 'inlineMath', attrs: { latex: latex.trim() }, ...(colors.length && { marks: colors }) })
+  }
   const display = (latex: string) => push({ type: 'blockMath', attrs: { latex: latex.trim() } })
 
   /** inline content, recursing into formatting commands */
@@ -193,6 +196,20 @@ function blocks(s: string, warnings: Set<string>, setTitle: (t: string) => void,
         run = keep
         out.push({ type: 'heading', attrs: { level: HEADINGS[name], textAlign: align }, content })
         return a.end
+      }
+    }
+    if (name === 'textcolor' || name === 'colorbox') {
+      const model = arg(str, j, '[')
+      const color = model?.value === 'HTML' && arg(str, model.end)
+      const hex = color && cleanHex(`#${color.value}`)
+      const body = color && arg(str, color.end)
+      if (hex && body) {
+        const before = marks
+        const type = name === 'textcolor' ? 'textColor' : 'highlight'
+        marks = [...marks.filter((m) => m.type !== type), { type, attrs: { color: hex } }]
+        inline(body.value)
+        marks = before
+        return body.end
       }
     }
     if (name in MARKS) {
