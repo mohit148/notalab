@@ -2,19 +2,11 @@ import type { ReactNode } from 'react'
 import { useEditorState, type Editor } from '@tiptap/react'
 import { TextSelection } from '@tiptap/pm/state'
 import { CellSelection, selectedRect } from '@tiptap/pm/tables'
-import { AlignCenter, AlignLeft, AlignRight, Baseline, Highlighter, PaintBucket, Trash2 } from 'lucide-react'
+import { AlignCenter, AlignLeft, AlignRight, Baseline, Highlighter, PaintBucket, SquareDashed, Trash2 } from 'lucide-react'
 import { cleanFill, cleanHex, fills, highlightColors, textColors, type Fill } from '../doc/colors'
 import { Menu } from '../ui/Menu'
 import { promptText } from '../ui/notify'
-
-/** Selects the whole row or column the cursor is in, so it can be seen before it is coloured. */
-export function selectLine(editor: Editor, line: 'row' | 'column') {
-  const { map, table, tableStart, top, left } = selectedRect(editor.state)
-  const $cell = editor.state.doc.resolve(tableStart + map.positionAt(top, left, table))
-  const selection = line === 'row' ? CellSelection.rowSelection($cell) : CellSelection.colSelection($cell)
-  editor.view.dispatch(editor.state.tr.setSelection(selection))
-  editor.view.focus()
-}
+import { CellPicker } from './CellPicker'
 
 /** Colours the selected cells, or the one the cursor is in. */
 export function fillCells(editor: Editor, fill: Fill | null) {
@@ -110,9 +102,9 @@ export function ContextBar({ editor }: { editor: Editor }) {
         )}
         {s.table && (
           <>
-            <span className="label">Select</span>
-            {btn('Row', 'Select row', () => selectLine(editor, 'row'))}
-            {btn('Column', 'Select column', () => selectLine(editor, 'column'))}
+            <Menu title="Select cells" className="tool" label={<><SquareDashed size={15} />Select</>}>
+              {(close) => <CellPicker editor={editor} done={close} />}
+            </Menu>
             <Menu title="Cell color" className="tool" label={<><PaintBucket size={15} />Fill</>}>
               {(close) => (
                 <div className="swatch-menu">
