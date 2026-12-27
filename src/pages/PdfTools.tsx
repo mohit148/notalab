@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { PageOrder, letter, type PageItem } from './PageOrder'
-import { ArrowDown, ArrowUp, CircleCheck, CloudUpload, Combine, Download, FileText, FolderOpen, GripVertical, LoaderCircle, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, CircleCheck, CloudUpload, Combine, Download, FolderOpen, GripVertical, LoaderCircle, Plus, X } from 'lucide-react'
 import { formatBytes } from '../data/assets'
+import { releaseFile } from '../pdf/thumbs'
 import { download, fileName } from '../formats/files'
 import type { MergeSettings } from '../pdf/merge'
 
@@ -23,6 +24,16 @@ export function PdfTools() {
   const allPages = (list: Item[]) => list.flatMap((f) => Array.from({ length: f.pages }, (_, page) => ({ file: f.id, page })))
 
   useEffect(() => () => { if (result) URL.revokeObjectURL(result.url) }, [result])
+  // page pictures are dropped with their file, and when leaving this screen
+  const open = useRef<File[]>([])
+  useEffect(() => {
+    const now = files.map((f) => f.file)
+    open.current.filter((f) => !now.includes(f)).forEach(releaseFile)
+    open.current = now
+  }, [files])
+  useEffect(() => () => open.current.forEach(releaseFile), [])
+  const outcome = useRef<HTMLElement>(null)
+  useEffect(() => { outcome.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [result])
   // pages follow their files; an order chosen inside a file is kept when files move
   const change = (next: Item[]) => {
     const at = new Map(next.map((f, i) => [f.id, i]))
@@ -77,28 +88,46 @@ export function PdfTools() {
   const save = () => download(result!.bytes as BlobPart, `${fileName(name.replace(/\.pdf$/i, ''))}.pdf`, 'application/pdf')
 
   return (
-    <div className="page pdf-page">
+    <div className={`page pdf-page${over ? ' over' : ''}`}
+      // files can be dropped anywhere on this screen
+      onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true) } }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(false) }}
+      onDrop={(e) => { e.preventDefault(); setOver(false); if (e.dataTransfer.files.length) void add([...e.dataTransfer.files]) }}>
       <header className="page-head">
         <div><h1>Merge PDFs</h1><p className="muted">Combine files into one. Everything happens on this device; nothing is uploaded.</p></div>
       </header>
-      <div className="pdf-grid">
-        <section className={`dropzone big${over ? ' over' : ''}`}
-          onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true) } }}
-          onDragLeave={() => setOver(false)}
-          onDrop={(e) => { e.preventDefault(); setOver(false); void add([...e.dataTransfer.files]) }}>
+      <input ref={input} type="file" accept="application/pdf,.pdf" multiple hidden
+            onChange={(e) => { void add([...(e.target.files ?? [])]); e.target.value = '' }} />
+      {errors.map((e) => <p key={e} className="alert" role="alert">{e}</p>)}
+      {!files.length ? (
+        <section className={`dropzone big${over ? ' over' : ''}`}>
           <CloudUpload size={44} />
           <strong>Drag and drop PDF files here</strong>
           <button onClick={() => input.current!.click()}><FolderOpen size={16} />Browse Files</button>
           <small>PDF only · up to 100 MB per file</small>
           {reading && <><progress value={reading.done} max={reading.total} /><small>Reading file {reading.done + 1} of {reading.total}</small></>}
-          <input ref={input} type="file" accept="application/pdf,.pdf" multiple hidden
-            onChange={(e) => { void add([...(e.target.files ?? [])]); e.target.value = '' }} />
         </section>
 
+) : (
+        <div className="pdf-work">
+          <div className="pdf-main">
+      {result && (
+        <section ref={outcome} className="panel result" aria-live="polite">
+          <header>
+            <h2><CircleCheck size={20} className="ok" />Merged {result.pages} pages · {formatBytes(result.bytes.length)}</h2>
+            <span>
+              <a className="button" href={result.url} target="_blank" rel="noreferrer">Open preview in new tab</a>
+              <button className="primary" onClick={save}><Download size={16} />Download PDF</button>
+            </span>
+          </header>
+          <iframe title="Merged PDF preview" src={result.url} />
+        </section>
+      )}
+            <PageOrder files={files} pages={pages} onChange={reorder} onReset={() => reorder(allPages(files))} />
+          </div>
+          <aside className="pdf-side">
         <section className="panel">
-          <header><h2>Files to Merge ({files.length})</h2>{files.length > 0 && <button className="link" onClick={() => change([])}>Clear all</button>}</header>
-          {errors.map((e) => <p key={e} className="alert" role="alert">{e}</p>)}
-          {!files.length && <div className="empty"><FileText size={30} /><p>Added files appear here, in merge order.</p></div>}
+          <header><h2>Files to Merge ({files.length})</h2><button className="link" onClick={() => change([])}>Clear all</button></header>
           <ol className="file-list">
             {files.map((f, i) => (
               <li key={f.id} draggable className={drag === f.id ? 'dragging' : ''}
@@ -120,6 +149,9 @@ export function PdfTools() {
               </li>
             ))}
           </ol>
+          <button className="add-files" disabled={!!reading} onClick={() => input.current!.click()}>
+            <Plus size={16} />{reading ? `Reading file ${reading.done + 1} of ${reading.total}` : 'Add PDFs'}
+          </button>
         </section>
 
         <section className="panel settings">
@@ -146,19 +178,8 @@ export function PdfTools() {
           </button>
           {merging !== null && <progress value={merging} max={files.length} />}
         </section>
-      </div>
-      {files.length > 0 && <PageOrder files={files} pages={pages} onChange={reorder} onReset={() => reorder(allPages(files))} />}
-      {result && (
-        <section className="panel result" aria-live="polite">
-          <header>
-            <h2><CircleCheck size={20} className="ok" />Merged {result.pages} pages · {formatBytes(result.bytes.length)}</h2>
-            <span>
-              <a className="button" href={result.url} target="_blank" rel="noreferrer">Open preview in new tab</a>
-              <button className="primary" onClick={save}><Download size={16} />Download PDF</button>
-            </span>
-          </header>
-          <iframe title="Merged PDF preview" src={result.url} />
-        </section>
+          </aside>
+        </div>
       )}
     </div>
   )

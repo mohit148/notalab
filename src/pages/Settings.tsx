@@ -1,10 +1,13 @@
 import { Cloud, HardDrive, Monitor } from 'lucide-react'
 import type { Cloud as CloudState } from '../app/useCloud'
 import { syncLabel } from '../app/useCloud'
+import { useEffect } from 'react'
+import { prepareDrive } from '../data/drive'
 import { signIn } from '../data/supabase'
 import { attempt } from '../ui/notify'
 
 export function Settings({ cloud, theme, setTheme }: { cloud: CloudState; theme: string; setTheme: (t: string) => void }) {
+  useEffect(prepareDrive, [])
   return (
     <div className="page settings-page">
       <header className="page-head"><h1>Settings</h1></header>

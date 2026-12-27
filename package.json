@@ -33,6 +33,7 @@
     "mathlive": "^0.111.4",
     "pagedjs": "^0.4.3",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "remark-directive": "^4.0.0",

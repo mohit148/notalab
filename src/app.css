@@ -115,7 +115,6 @@ progress { width: 100%; height: 5px; accent-color: var(--accent) }
 @keyframes fade { from { opacity: 0 } }
 
 /* PDF tools */
-.pdf-grid { display: grid; grid-template-columns: minmax(230px, 1fr) minmax(300px, 1.3fr) minmax(230px, .9fr); gap: 14px; align-items: stretch }
 .dropzone.big { min-height: 320px }
 .alert { color: var(--danger); border: 1px solid var(--danger); border-radius: 8px; padding: 7px 10px; margin: 0 0 8px; overflow-wrap: anywhere }
 .file-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px }
@@ -229,7 +228,6 @@ body .ML__keyboard { z-index: 3000 }
   .workspace > .preview { border-left: 0 }
 }
 @media (max-width: 1250px) {
-  .pdf-grid { grid-template-columns: 1fr 1fr } .pdf-grid .settings { grid-column: 1 / -1 }
   .topbar .search { width: 240px }
 }
 @media (max-width: 900px) {
@@ -240,7 +238,7 @@ body .ML__keyboard { z-index: 3000 }
   .sidebar { position: fixed; z-index: 40; top: 54px; bottom: 0; left: 0; width: 240px; translate: -100% 0; visibility: hidden; transition: translate var(--slow) var(--ease), visibility var(--slow) }
   .drawer-open .sidebar { translate: 0 0; visibility: visible; box-shadow: var(--lift) }
   .drawer-open .scrim { display: block; position: fixed; inset: 54px 0 0; background: #0a0d1866; z-index: 30; animation: fade var(--slow) }
-  .create, .dash-grid, .pdf-grid { grid-template-columns: minmax(0, 1fr) }
+  .create, .dash-grid { grid-template-columns: minmax(0, 1fr) }
   .dropzone.big { min-height: 190px }
   .wide-only { display: none }
   .scroll { padding: 6px }
@@ -316,18 +314,48 @@ select[aria-label='Page color'] option::before { content: ''; width: 12px; heigh
 .menu .picker { display: flex; align-items: center; gap: 8px; cursor: pointer }
 .menu .picker input { width: 32px; height: 26px; padding: 1px; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer }
 
-/* page order in the PDF merger */
-.page-order { margin-top: 14px; animation: appear var(--mid) var(--ease) }
-.page-tiles { list-style: none; margin: 0; padding: 2px; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; max-height: 460px; overflow: auto }
-.page-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 8px 4px 4px; cursor: grab; transition: box-shadow var(--fast), opacity var(--fast), border-color var(--fast) }
+/* PDF merger: pages in the middle, files and settings beside them */
+.pdf-work { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 14px; align-items: start }
+.pdf-main { display: flex; flex-direction: column; gap: 14px; min-width: 0 }
+.pdf-side { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 0; max-height: calc(100vh - 90px); overflow: auto }
+.pdf-side > * { flex: none }
+.pdf-main .result { margin-top: 0 }
+.add-files { width: 100%; justify-content: center; margin-top: 10px; border-style: dashed }
+.pdf-page.over .add-files, .pdf-page.over .page-order { border-color: var(--accent); background-color: var(--accent-soft) }
+.page-order { animation: appear var(--mid) var(--ease) }
+.order-tools { display: flex; align-items: center; gap: 12px }
+.page-tiles { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px }
+.page-tile { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 8px; cursor: grab; transition: box-shadow var(--fast), opacity var(--fast), border-color var(--fast) }
 .page-tile:hover, .page-tile:focus-visible { box-shadow: var(--lift); border-color: var(--accent) } .page-tile.dragging { opacity: .4 }
-.page-tile b { font-size: 24px; line-height: 1.2 }
-.page-tile small { color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px }
-.page-tile .acts { display: flex } .page-tile .acts button { width: 26px; height: 26px; padding: 0 }
+.page-tile .sheet-button { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 1 / 1.414; padding: 0; border: 0; background: transparent; cursor: inherit }
+.picture { display: flex; align-items: center; justify-content: center; width: 100%; height: 100% }
+.picture img { max-width: 100%; max-height: 100%; background: #fff; box-shadow: 0 1px 5px rgb(0 0 0 / .16) }
+.picture small { color: var(--muted) }
+.sheet-button .zoom { position: absolute; top: 6px; right: 6px; display: flex; padding: 6px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); opacity: 0; transition: opacity var(--fast) }
+.page-tile:hover .zoom, .sheet-button:focus-visible .zoom { opacity: 1 }
+.tile-info { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted) }
+.tile-info b { min-width: 24px; height: 24px; padding: 0 6px; display: flex; align-items: center; justify-content: center; border-radius: 6px; background: var(--accent); color: #fff; font-size: 13px }
+.tile-info > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.page-tile .acts { display: flex; justify-content: space-between; margin-top: 4px } .page-tile .acts button { width: 30px; height: 30px; padding: 0; justify-content: center }
 .tag { background: var(--accent-soft); color: var(--accent); border-radius: 4px; padding: 0 5px; font-size: 11px; font-weight: 700 }
+.page-view { width: min(900px, 96vw); height: 94vh; max-width: none; max-height: none; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--fg); box-shadow: var(--lift) }
+.page-view[open] { display: flex; flex-direction: column }
+.page-view::backdrop { background: rgb(15 18 22 / .55) }
+.page-view > header { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line) }
+.page-view > header .muted { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.view-body { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); align-items: center; gap: 8px; padding: 12px; background: var(--bg) }
+.view-body .picture { min-height: 0; overflow: hidden }
 
 /* choosing table cells */
 .cell-picker { width: auto; min-width: 190px; max-width: 232px }
 .cell-picker .grid { justify-content: center; max-width: 100%; max-height: 260px; overflow: auto; touch-action: none; user-select: none }
 .cell-picker .grid button { width: 24px; border: 1px solid var(--line) }
 .cell-picker p { font-size: 12px; color: var(--ink-muted); margin-bottom: 2px }
+
+.view-body .picture { position: relative; align-self: stretch }
+.view-body .picture img { position: absolute; inset: 0; margin: auto }
+.pdf-side .pdf-icon { display: none }
+@media (max-width: 1100px) {
+  .pdf-work { grid-template-columns: minmax(0, 1fr) }
+  .pdf-side { position: static; max-height: none }
+}

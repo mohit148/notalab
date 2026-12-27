@@ -6,6 +6,7 @@ import { navigate } from '../app/router'
 import { Menu } from '../ui/Menu'
 import { attempt } from '../ui/notify'
 import { openDoc } from './actions'
+import { prepareDrive } from '../data/drive'
 
 export function SyncStatus({ docs, cloud }: { docs: DocRecord[]; cloud: CloudState }) {
   const drive = cloud.provider === 'drive'
@@ -28,7 +29,8 @@ export function SyncStatus({ docs, cloud }: { docs: DocRecord[]; cloud: CloudSta
   return (
     <Menu title={label} align="right" className={`icon-btn sync-button${tone}`} label={<Icon size={18} className={Icon === RefreshCw ? 'spin' : ''} />}>
       {(close) => (
-        <div className="sync-menu">
+        // loads Google's sign-in code while the menu is open, ready for the click
+        <div className="sync-menu" ref={(el) => { if (el && cloud.driveAvailable) prepareDrive() }}>
           <div className="head" role="status">
             <strong>{drive ? 'Google Drive' : cloud.provider === 'supabase' ? 'notalab. cloud' : 'Not connected'}</strong>
             <small>{drive && cloud.account ? `${cloud.account.email} · ${syncLabel(cloud)}` : syncLabel(cloud)}</small>

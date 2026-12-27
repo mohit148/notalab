@@ -273,14 +273,28 @@ export const driveClientId: string = import.meta.env?.VITE_GOOGLE_CLIENT_ID ?? '
 let accessToken: { value: string; expires: number } | null = null
 export const driveToken = () => (accessToken && accessToken.expires > Date.now() ? accessToken.value : null)
 
-const loadGis = () => new Promise<void>((resolve, reject) => {
+let gis: Promise<void> | null = null
+const loadGis = () => (gis ??= new Promise<void>((resolve, reject) => {
   if ((window as any).google?.accounts?.oauth2) return resolve()
   const s = document.createElement('script')
   s.src = 'https://accounts.google.com/gsi/client'
   s.onload = () => resolve()
-  s.onerror = () => { s.remove(); reject(new Error('Could not reach Google. Check your connection.')) }
+  s.onerror = () => { s.remove(); gis = null; reject(new Error('Could not reach Google. Check your connection.')) }
   document.head.append(s)
-})
+}))
+
+/** Call when a Connect button appears: browsers block a pop-up that has to wait for a download after the click. */
+export function prepareDrive() {
+  if (driveClientId && navigator.onLine) loadGis().catch(() => {})
+}
+
+function signInError(type: string | undefined): Error {
+  if (type === 'popup_failed_to_open')
+    return new Error('Your browser blocked the Google sign-in pop-up. Allow pop-ups for this site, then press Connect again.')
+  if (type === 'popup_closed')
+    return new Error(`The Google window closed before access was granted. If Google showed an error there, add ${location.origin} under Authorized JavaScript origins, and your email under Test users, in Google Cloud.`)
+  return new Error('Google sign-in did not finish. Check your connection and try again.')
+}
 
 /** Asks Google for Drive access only. The token stays in memory and lasts about an hour. */
 export async function authorizeDrive(): Promise<void> {
@@ -295,7 +309,7 @@ export async function authorizeDrive(): Promise<void> {
         accessToken = { value: r.access_token, expires: Date.now() + (Number(r.expires_in) - 60) * 1000 }
         resolve()
       },
-      error_callback: () => reject(new Error('The Google sign-in window was closed or blocked.')),
+      error_callback: (e: any) => reject(signInError(e?.type)),
     })
     client.requestAccessToken({ prompt: '' })
   })
