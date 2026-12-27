@@ -1,0 +1,64 @@
+/* Typography shared by the editor, the preview and the printed pages. */
+.prose { --rule: #dbe3ee; font-family: 'Source Serif 4 Variable', Georgia, serif; font-size: 12pt; line-height: 1.6; overflow-wrap: break-word; }
+.prose h1, .prose h2, .prose h3, .prose h4 { line-height: 1.25; margin: 1.1em 0 .45em; break-after: avoid; }
+.prose h1 { font-size: 1.9em } .prose h2 { font-size: 1.45em } .prose h3 { font-size: 1.18em }
+.prose p { margin: 0 0 .7em }
+.prose p:empty::before { content: '\200b' }
+.prose p, .prose h1, .prose h2, .prose h3, .prose h4 { white-space: pre-wrap }
+.prose ul, .prose ol { margin: 0 0 .7em; padding-left: 1.6em }
+.prose li > p { margin: 0 0 .2em }
+.prose li[data-checked], .prose li.task-item { list-style: none }
+.prose li[data-checked='false']::before { content: '☐'; float: left; margin-left: -1.4em }
+.prose li[data-checked='true']::before { content: '☑'; float: left; margin-left: -1.4em }
+.prose .task { float: left; margin-left: -1.4em }
+.prose blockquote { margin: 0 0 .7em; padding-left: 1em; border-left: 3px solid var(--blk-line) }
+.prose hr { border: 0; border-top: 1px solid var(--blk-line); margin: 1.3em 0 }
+.prose a { color: var(--link) }
+.prose code { font-family: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace; font-size: .86em; font-variant-ligatures: none }
+.prose pre { padding: .8em 1.1em; border: 1px solid var(--blk-line); border-radius: 8px; white-space: pre-wrap; margin: 0 0 .9em; line-height: 1.55; background: var(--blk-bg) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+.prose pre code { font-size: .875em }
+/* one frame around the language bar and the code, the same on screen and on paper */
+.code-block.keep { break-inside: avoid }
+.code-block { margin: 0 0 .9em; border: 1px solid var(--blk-line); border-radius: 8px; -webkit-print-color-adjust: exact; print-color-adjust: exact }
+.code-bar { display: flex; align-items: center; height: 30px; padding: 0 1.1em; border-radius: 7px 7px 0 0; background: var(--blk-head); color: var(--ink-muted); font: 11px/1 'JetBrains Mono Variable', ui-monospace, monospace; white-space: normal; break-after: avoid }
+.prose .code-block pre { margin: 0; border: 0; border-top: 1px solid var(--blk-line); border-radius: 0 0 7px 7px }
+.prose .code-block[data-fill] { background: var(--cell) }
+.prose .code-block[data-fill] pre { background: transparent !important }
+/* separate borders, one line each, so no edge is ever drawn twice */
+.prose table { border-collapse: separate; border-spacing: 0; width: 100%; margin: 0 0 .9em; table-layout: fixed; border-top: 1px solid var(--blk-line); border-left: 1px solid var(--blk-line) }
+.prose th, .prose td { border: 0 solid var(--blk-line); border-width: 0 1px 1px 0; padding: .35em .65em; vertical-align: top; text-align: left; overflow-wrap: anywhere }
+.prose th { font-weight: 600; background: var(--blk-head); -webkit-print-color-adjust: exact; print-color-adjust: exact }
+.prose th[data-fill], .prose td[data-fill] { background: var(--cell); -webkit-print-color-adjust: exact; print-color-adjust: exact }
+.prose th p, .prose td p { margin: 0 }
+.prose tr { break-inside: avoid }
+/* a formula too wide for its cell stays inside it */
+.prose th .katex, .prose td .katex { display: inline-block; max-width: 100%; overflow: auto hidden; vertical-align: top; padding-block: .1em }
+.prose figure { margin: 0 0 .9em; break-inside: avoid }
+.prose figure img { max-width: 100%; height: auto }
+.prose figure[data-align='center'] { text-align: center }
+.prose figure[data-align='right'] { text-align: right }
+.prose figcaption { font-size: .9em; font-style: italic; opacity: .8 }
+.prose .math-block { margin: 0 0 .8em; overflow-x: auto; overflow-y: hidden; break-inside: avoid }
+.prose .math-block .katex-display { margin: .2em 0 }
+.prose .attachment { border: 1px solid var(--blk-line); border-radius: 8px; padding: .5em .8em }
+/* paper styles */
+[data-paper='lined'] { background-image: repeating-linear-gradient(to bottom, transparent 0 calc(1.6em - 1px), var(--rule) calc(1.6em - 1px) 1.6em) }
+[data-paper='grid'] { background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px); background-size: 5mm 5mm }
+[data-paper='dots'] { background-image: radial-gradient(circle, var(--dot) 1px, transparent 1.4px); background-size: 5mm 5mm }
+
+/* page tones. Tints are see-through, so blocks sit well on any page colour. */
+:root {
+  --ink: #1f2328; --ink-muted: #5b6472; --link: #2563eb; --blk-line: rgba(31, 41, 55, .17); --blk-head: rgba(31, 41, 55, .06); --blk-bg: rgba(31, 41, 55, .025);
+  --rule: rgba(60, 90, 140, .17); --dot: rgba(70, 90, 125, .45);
+  --f-gray: #e7e9ed; --f-red: #fddfde; --f-orange: #ffe5c4; --f-yellow: #fff1b3; --f-green: #d6f0db; --f-blue: #d8e8fd; --f-purple: #ebe1fb;
+}
+:root[data-theme='dark'] .sheet:not([data-tone='light']), [data-tone='dark'] {
+  --ink: #dfe3e8; --ink-muted: #9aa2ad; --link: #8ab9ff; --blk-line: rgba(255, 255, 255, .17); --blk-head: rgba(255, 255, 255, .07); --blk-bg: rgba(255, 255, 255, .035);
+  --rule: rgba(255, 255, 255, .09); --dot: rgba(255, 255, 255, .24);
+  --f-gray: #3a3f47; --f-red: #4d2b2f; --f-orange: #4d3724; --f-yellow: #484120; --f-green: #234430; --f-blue: #213858; --f-purple: #3a2d55;
+}
+:root[data-theme='dark'] .sheet:not([data-tone='light']) pre.shiki span, [data-tone='dark'] pre.shiki span { color: var(--shiki-dark) !important }
+:root[data-theme='dark'] .sheet:not([data-tone='light']) pre, [data-tone='dark'] pre { color: var(--ink) !important }
+[data-fill='gray'] { --cell: var(--f-gray) } [data-fill='red'] { --cell: var(--f-red) } [data-fill='orange'] { --cell: var(--f-orange) }
+[data-fill='yellow'] { --cell: var(--f-yellow) } [data-fill='green'] { --cell: var(--f-green) } [data-fill='blue'] { --cell: var(--f-blue) }
+[data-fill='purple'] { --cell: var(--f-purple) }
